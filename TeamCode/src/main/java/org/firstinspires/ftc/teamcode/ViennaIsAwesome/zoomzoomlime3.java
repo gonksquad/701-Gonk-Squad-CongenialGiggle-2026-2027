@@ -1,4 +1,3 @@
-/*
 package org.firstinspires.ftc.teamcode.ViennaIsAwesome;
 
 import com.pedropathing.api.Paths;
@@ -21,37 +20,24 @@ import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
 import static java.lang.Math.tan;
 import static java.lang.Math.toRadians;
 
 import com.pedropathing.paths.Path;
 
-import java.util.function.BooleanSupplier;
-
 @Autonomous
 public class zoomzoomlime3 extends OpMode {
-    hardware Hardware = new hardware(hardwareMap);
-
     private Hardware hardware;
     private Follower follower;
-    private double a = 45; //angle of servo from vertial (0)
     private double a = 30; //angle of servo from vertial (0)
     private double b; //angle of ty
-    private double d = 3; //distance to center of robot
     private double d = 4.75; //distance to center of robot
     private double x; //angle of tx
-    private double distance = Math.tan(90-a-b)+d;
     private double h = 14.25; //height of limelight
     private double distance;
     private LLResult result;
     private final PoseFactory p = PoseFactory.degrees();
-    // our poses (x,y,heading)
     private final Pose startPose = p.of(0, 0, 0);
-    private final Pose midway = p.of(0, 0, 180);
-
-    public zoomzoomlime3() {
-        b = result.getTy();
     private final Pose midway = p.of(1, 1, 180);
 
     private Command seePollen;
@@ -85,7 +71,6 @@ public class zoomzoomlime3 extends OpMode {
         double targetTx = (result != null) ? result.getTx() : currentPose.heading();
 
         Pose targetPose = new Pose(
-                currentPose.x(), currentPose.y() + distance, result.getTx()
                 currentPose.x(), currentPose.y() + currentDistance, targetTx
         );
 
@@ -102,34 +87,18 @@ public class zoomzoomlime3 extends OpMode {
         needsToMove = true;
         return Paths.line(currentPose, targetPose).linear(currentPose, targetPose);
     }
-*/
-/*for heading could also do currentPose.getHeading() if its pointing in the right
-    direction wien spinLook command stops*//*
-
 
     private Command autoRoutine() {
-        return sequential(
-                servoPos,
         return parallel(
                 limeServoSet,
                 seePollen,
-                spinLook,
-                follow(follower, buildPollenPath())
                 linearAuto()
         );
     }
 
-    Command seePollen = infinite(() -> result = Hardware.limelight.getLatestResult());
-    Command servoPos = Command.build()
-            .setStart(() -> Hardware.limeservo.setPosition(a/270.0));
-    Command waitToSpotPollen = waitUntil(() -> result.isValid());
-    Command spinLook = race(
-            waitToSpotPollen,
-            follow(follower, spin())
-    );
     private Command linearAuto() {
         return sequential(
-               // spinLook,
+                // spinLook,
 
                 Command.build().setStart(() -> {
                             Path dynamicPath = buildPollenPath();
@@ -141,9 +110,7 @@ public class zoomzoomlime3 extends OpMode {
                 ));
     }
 
-*/
-/*
-need to spin in a circle until a pollen is spotted within a certain area on the field
+   /*need to spin in a circle until a pollen is spotted within a certain area on the field
    1. when looking:
         get robot position on the field (x,y, facing),
         get position of closest pollen relative to robot,
@@ -152,9 +119,7 @@ need to spin in a circle until a pollen is spotted within a certain area on the 
         repeat check etc times,
         if nothing is found,
         spin idk how much (camera is 12 inches off the ground probably, horizontal FOV is 54.5)
-*//*
-
-
+    */
 
     @Override
     public void init() {
@@ -167,7 +132,7 @@ need to spin in a circle until a pollen is spotted within a certain area on the 
         follower.update();
 
         limeServoSet = Command.build()
-                .setStart(() -> hardware.limeservo.setPosition(.4));
+                .setStart(() -> hardware.limeservo.setPosition(.603));
         seePollen = infinite(() -> result = hardware.limelight.getLatestResult());
         waitToSpotPollen = waitUntil(() -> result != null && result.isValid());
         spinLook = race(
@@ -183,7 +148,6 @@ need to spin in a circle until a pollen is spotted within a certain area on the 
     @Override
     public void start() {
         schedule(autoRoutine());
-        // using the same park path from the last page
     }
 
     @Override
@@ -198,7 +162,6 @@ need to spin in a circle until a pollen is spotted within a certain area on the 
         telemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
         telemetry.addData("Follower Mode", follower.mode());
         telemetry.addData("distance", distance);
-        telemetry.update();
         telemetry.addData("a", a);
         telemetry.addData("b", b);
         telemetry.addData("d", d);
@@ -215,7 +178,6 @@ need to spin in a circle until a pollen is spotted within a certain area on the 
             telemetry.addData("Target Y", ty);
 
             telemetry.addData("Target Area", ta);
-            telemetry.update();
         }
         else {
             telemetry.addData("Limelight", "No Targets");
@@ -225,4 +187,3 @@ need to spin in a circle until a pollen is spotted within a certain area on the 
     }
 
 }
-*/
