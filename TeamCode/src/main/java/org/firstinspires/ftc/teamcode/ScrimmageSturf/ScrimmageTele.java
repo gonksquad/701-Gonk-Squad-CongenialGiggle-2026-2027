@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 
 @TeleOp
@@ -16,6 +17,8 @@ public class ScrimmageTele extends LinearOpMode {
     private DcMotor intakeFront, intakeBack;
     private DcMotor shoot;
     private DcMotor frontRight, frontLeft, backRight, backLeft;
+    ElapsedTime timer = new ElapsedTime();
+
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -66,18 +69,21 @@ public class ScrimmageTele extends LinearOpMode {
         int boolToInt = Boolean.compare(gamepad1.a, true)+1; // 1 if true else 0
 
         if(boolToInt != 0) {
-            intakeFront.setPower(boolToInt);
-            intakeBack.setPower(boolToInt);
+            if (timer.seconds() > 0.6) {
+                intakeFront.setPower(boolToInt);
+                intakeBack.setPower(boolToInt);
+            }
         } else {
             intakeFront.setPower(boolToIntFront);
             intakeBack.setPower(boolToIntBack);
+            timer.reset();
         }
 
         telemetry.addData("front intake", intakeFront);
         telemetry.addData("back intake", boolToIntBack);
 
         blocker.setPosition(0.8 * boolToInt); // 0.8 if true else 0
-        shoot.setPower(-boolToInt); // -1 if true else 0
+        shoot.setPower(-boolToInt*1); // -1 if true else 0
 
         telemetry.addData("outtake", boolToInt);
 
@@ -103,9 +109,9 @@ public class ScrimmageTele extends LinearOpMode {
 
         double denominator = Math.max(Math.max(Math.max(flPwr, frPwr), Math.max(blPwr, brPwr)), 1);
 
-        frontLeft.setPower(flPwr / denominator * 0.5);
-        frontRight.setPower(frPwr / denominator * 0.5);
-        backLeft.setPower(blPwr / denominator * 0.5);
-        backRight.setPower(brPwr / denominator * 0.5);
+        frontLeft.setPower(flPwr / denominator*0.65f);
+        frontRight.setPower(frPwr / denominator*0.65f);
+        backLeft.setPower(blPwr / denominator*0.65f);
+        backRight.setPower(brPwr / denominator*0.65f);
     }
 }

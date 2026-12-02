@@ -29,24 +29,56 @@ public class ScrimmageAutoClose extends OpMode {
     private final PoseFactory p = PoseFactory.degrees();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
+    /*private final Pose start = poseFactory.of(56, 8, 180);
+    private final Pose point1 = poseFactory.of(31.8494, 12.1516, 150);
+    private final Pose point2Start = poseFactory.of(31.8494, 12.1516, 155);
+    private final Pose point2 = poseFactory.of(35, 14, 180);
+    private final Pose path1Start = poseFactory.of(35, 14, 180);
+    private final Pose path1 = poseFactory.of(13.9132, 9.1444, 180);
+    private final Pose point4Start = poseFactory.of(13.9132, 9.1444, 180);
+    private final Pose point4 = poseFactory.of(54.4101, 124.0506, 0);
+    private final Pose point4Control1 = poseFactory.of(34.5157, 40.4371, 0);
+    private final Pose point4Control2 = poseFactory.of(24.5978, 105.3416, 0);
+    private final Pose point5 = poseFactory.of(8.4769, 123.6423, 0.5093);*/
+
+
     private final Pose start = poseFactory.of(56, 8, 180);
-    private final Pose path1 = poseFactory.of(9, 8.01, 180);
-    private final Pose point2Start = poseFactory.of(9, 8.01, 180);
-    private final Pose point2 = poseFactory.of(54.4101, 124.0506, 0);
-    private final Pose point2Control1 = poseFactory.of(34.5157, 40.4371, 0);
-    private final Pose point2Control2 = poseFactory.of(24.5978, 105.3416, 0);
+    private final Pose point1 = poseFactory.of(31.8494, 12.1516, 152);
+    private final Pose point2 = poseFactory.of(9.4596, 93.975, 180);
 
 
     private Servo blocker;
     private DcMotor intakeFront, intakeBack;
     private DcMotor shoot;
 
-    public Path shoot1ToSpike() {
-        return Paths.line(start, path1).linear(start, path1);
+
+   /* public Path path1() {
+        return Paths.line(start, point1).linear(start, point1);
     }
 
-    public Path spikeToShoot2() {
-        return Paths.curve(point2Start, point2Control1, point2Control2, point2).linear(point2Start, point2);
+    public Path path2() {
+        return Paths.line(point2Start, point2).linear(point2Start, point2);
+    }
+
+    public Path path3() {
+        return Paths.line(path1Start, path1).linear(path1Start, path1);
+    }
+
+    public Path path4() {
+        return Paths.curve(point4Start, point4Control1, point4Control2, point4).linear(point4Start, point4);
+    }
+
+    public Path path5() {
+        return Paths.line(point4, point5).reverseTangent();
+    }*/
+
+
+    public Path path1() {
+        return Paths.line(start, point1).linear(start, point1);
+    }
+
+    public Path path2() {
+        return Paths.line(point1, point2).constant(point2);
     }
 
     @Override
@@ -78,31 +110,32 @@ public class ScrimmageAutoClose extends OpMode {
     private Command autoRoutine() {
         return sequential(
                 //shoot first
-                setIntakePower(1),
-                setShootPower(0.95f),
-                waitMs(1000),
+                setShootPower(1f),
+                follow(follower, path1()),
+                waitMs(500),
                 block(false),
-                waitMs(3000),
+                setIntakePower(1),
+                waitMs(4000),
                 block(true),
                 setShootPower(0),
 
-                //grab from spike mark
-                follow(follower, shoot1ToSpike()),
+                //go to end
+                follow(follower, path2())
+                /*follow(follower, path3()),
                 waitMs(1000),
                 setIntakePower(0),
 
                 //move to shoot pos and shoot
-                follow(follower, spikeToShoot2()),
-                setShootPower(1),
+                follow(follower, path4()),
+                setShootPower(0.4f),
                 setIntakePower(1),
                 waitMs(100),
                 block(false),
                 waitMs(3000),
                 setIntakePower(0),
                 setShootPower(0),
-                block(true)
-
-
+                block(true),
+                follow(follower, path5())*/
         );
     }
 
