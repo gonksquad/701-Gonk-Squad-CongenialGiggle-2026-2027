@@ -6,12 +6,13 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.PedroPathing.Constants;
-import static com.pedropathing.api.Paths.*;
+
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
@@ -19,74 +20,121 @@ import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-
-import static java.lang.Math.tan;
-import static java.lang.Math.toRadians;
-
-import com.pedropathing.paths.Path;
+import static com.pedropathing.ivy.pedro.PedroCommands.hold;
 
 @Autonomous
 public class zoomzoomlime3 extends OpMode {
     private Hardware hardware;
     private Follower follower;
-    private double a = 30; //angle of servo from vertial (0)
-    private double b; //angle of ty
-    private double d = 4.75; //distance to center of robot
-    private double x; //angle of tx
-    private double h = 14.25; //height of limelight
+
+    private double a = 30.0; // angle of servo from vertical (deg)
+    private double b; // angle of ty (deg)
+    private double d = 4.75; // distance from camera to center of robot (in)
+    private double h = 14.25; // height of limelight (in)
     private double distance;
-    private LLResult result;
+    private volatile LLResult result;
+
     private final PoseFactory p = PoseFactory.degrees();
     private final Pose startPose = p.of(0, 0, 0);
-    private final Pose midway = p.of(1, 1, 180);
+    // Non-zero XY offset (0.6 in) prevents IllegalArgumentException: Line cannot have 0 length
+    private final Pose spinEndPose = p.of(0.6, 0, 360);
 
     private Command seePollen;
     private Command limeServoSet;
     private Command waitToSpotPollen;
     private Command spinLook;
 
-    private double calculateDistance() {
-        if (result != null) {
-            b = result.getTy();
-            distance = (h*Math.tan(Math.toRadians(90 - a - b))) + d;
+    private Command intake, intakeStop;
+    private boolean pathScheduled = false;
+    private String pathStatus = "Not started";
+    private double lastTargetX = 0.0;
+    private double lastTargetY = 0.0;
+    private double lastXyDistance = 0.0;
+
+    private double calculateDistance(LLResult targetResult) {
+        if (targetResult != null && targetResult.isValid()) {
+            b = targetResult.getTy();
+            distance = (h * Math.tan(Math.toRadians(90.0 - a - b))) + d;
             return distance;
-            //a = angle of servo, b = angle of ty, d = distance to center of robot
         }
-        return 0;
+        return 0.0;
     }
 
     private Path spin() {
-        return line(startPose, midway).linear(startPose, midway);
+        return Paths.line(startPose, spinEndPose).linear(startPose, spinEndPose);
     }
 
-    // Keep a flag to check if moving is actually necessary
-    private boolean needsToMove = true;
-
-    public Path buildPollenPath() {
-        Pose currentPose = follower.pose();
-        if (currentPose == null) {
-            currentPose = startPose;
-        }
-        double currentDistance = calculateDistance();
-        double targetTx = (result != null) ? result.getTx() : currentPose.heading();
-
-        Pose targetPose = new Pose(
-                currentPose.x(), currentPose.y() + currentDistance, targetTx
-        );
-
-        double deltaX = targetPose.x() - currentPose.x();
-        double deltaY = targetPose.y() - currentPose.y();
-        double pathLength = Math.hypot(deltaX, deltaY);
-
-        if (pathLength < 0.5) {
-            needsToMove = false;
-            Pose lilMove = new Pose(currentPose.x(), currentPose.y() + 0.1, currentPose.heading());
-            return Paths.line(currentPose, lilMove).linear(currentPose, lilMove);
+    public Path buildPollenPath(LLResult targetResult) {
+        if (targetResult == null || !targetResult.isValid()) {
+            pathStatus = "Skipped: invalid target";
+            return null;
         }
 
-        needsToMove = true;
+        Pose currentPose = follower.pose() != null ? follower.pose() : startPose;
+        double currentDistance = calculateDistance(targetResult);
+
+        if (Double.isNaN(currentDistance) || Double.isInfinite(currentDistance) || currentDistance <= 0.5) {
+            pathStatus = "Skipped: bad distance (" + (Math.round(currentDistance * 100.0) / 100.0) + ")";
+            return null;
+        }
+
+        double txRad = Math.toRadians(targetResult.getTx());
+        double targetHeading = currentPose.heading() + txRad;
+
+        double targetX = currentPose.x() + currentDistance * Math.cos(targetHeading);
+        double targetY = currentPose.y() + currentDistance * Math.sin(targetHeading);
+
+        double xyDistance = Math.hypot(targetX - currentPose.x(), targetY - currentPose.y());
+        lastTargetX = targetX;
+        lastTargetY = targetY;
+        lastXyDistance = xyDistance;
+
+        if (xyDistance < 0.5) {
+            pathStatus = "Skipped: xyDistance < 0.5 (" + (Math.round(xyDistance * 100.0) / 100.0) + ")";
+            return null;
+        }
+
+        Pose targetPose = new Pose(targetX, targetY, targetHeading);
+        pathStatus = "Built path (" + (Math.round(xyDistance * 100.0) / 100.0) + " in)";
         return Paths.line(currentPose, targetPose).linear(currentPose, targetPose);
     }
+
+    private Command driveToPollen() {
+        return Command.build()
+                .setStart(() -> {
+                    pathScheduled = false;
+                    pathStatus = "Waiting for valid target";
+                })
+                .setExecute(() -> {
+                    if (pathScheduled) {
+                        return;
+                    }
+
+                    LLResult latest = hardware.limelight.getLatestResult();
+                    if (latest != null) {
+                        result = latest;
+                    }
+
+                    if (result == null || !result.isValid()) {
+                        pathStatus = "Waiting: no valid target";
+                        return;
+                    }
+
+                    Path dynamicPath = buildPollenPath(result);
+                    if (dynamicPath != null) {
+                        pathScheduled = true;
+                        pathStatus = "Scheduled follow (" + (Math.round(lastXyDistance * 100.0) / 100.0) + " in)";
+                        Scheduler.schedule(sequential(
+                                intake,
+                                follow(follower, dynamicPath),
+                                hold(follower),
+                                intakeStop
+                        ));
+                    }
+                })
+                .setDone(() -> pathScheduled);
+    }
+
 
     private Command autoRoutine() {
         return parallel(
@@ -99,27 +147,9 @@ public class zoomzoomlime3 extends OpMode {
     private Command linearAuto() {
         return sequential(
                 // spinLook,
-
-                Command.build().setStart(() -> {
-                            Path dynamicPath = buildPollenPath();
-                            if (needsToMove) {
-                                Scheduler.schedule(follow(follower, dynamicPath));
-                            }
-
-                        }
-                ));
+                driveToPollen()
+        );
     }
-
-   /*need to spin in a circle until a pollen is spotted within a certain area on the field
-   1. when looking:
-        get robot position on the field (x,y, facing),
-        get position of closest pollen relative to robot,
-        make sure that it is within the correct side of the field,
-        get position of second closest,
-        repeat check etc times,
-        if nothing is found,
-        spin idk how much (camera is 12 inches off the ground probably, horizontal FOV is 54.5)
-    */
 
     @Override
     public void init() {
@@ -132,15 +162,38 @@ public class zoomzoomlime3 extends OpMode {
         follower.update();
 
         limeServoSet = Command.build()
-                .setStart(() -> hardware.limeservo.setPosition(.603));
-        seePollen = infinite(() -> result = hardware.limelight.getLatestResult());
-        waitToSpotPollen = waitUntil(() -> result != null && result.isValid());
-        spinLook = race(
-                waitToSpotPollen,
-                follow(follower, spin())
+                .setStart(() -> hardware.limeservo.setPosition(0.603));
+
+        intake = Command.build()
+                .setStart(() -> hardware.intakeFront.setPower(1.0));
+
+        intakeStop = Command.build()
+                .setStart(() -> hardware.intakeFront.setPower(0.0));
+
+        seePollen = infinite(() -> {
+            LLResult latest = hardware.limelight.getLatestResult();
+            if (latest != null) {
+                result = latest;
+            }
+        });
+
+        waitToSpotPollen = waitUntil(() -> {
+            LLResult latest = hardware.limelight.getLatestResult();
+            if (latest != null) {
+                result = latest;
+            }
+            return result != null && result.isValid();
+        });
+
+        spinLook = sequential(
+                race(
+                        waitToSpotPollen,
+                        follow(follower, spin())
+                ),
+                hold(follower)
         );
 
-        hardware.limelight.setPollRateHz(100); // This sets how often we ask Limelight for data (100 times per second)
+        hardware.limelight.setPollRateHz(100);
         hardware.limelight.start();
         hardware.limelight.pipelineSwitch(0);
     }
@@ -155,35 +208,29 @@ public class zoomzoomlime3 extends OpMode {
         follower.update();
         Scheduler.execute();
 
-        distance = calculateDistance();
+        LLResult currentResult = result;
+        double currentDistance = calculateDistance(currentResult);
 
+        telemetry.addData("Path Status", pathStatus);
+        telemetry.addData("Follower Mode", follower.mode());
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());
         telemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
-        telemetry.addData("Follower Mode", follower.mode());
-        telemetry.addData("distance", distance);
-        telemetry.addData("a", a);
-        telemetry.addData("b", b);
-        telemetry.addData("d", d);
-        telemetry.addData("h", h);
+        telemetry.addData("Target Pose X", lastTargetX);
+        telemetry.addData("Target Pose Y", lastTargetY);
+        telemetry.addData("XY Distance", lastXyDistance);
+        telemetry.addData("Calc Distance", currentDistance);
         telemetry.addData("limeservopos", hardware.limeservo.getPosition());
 
-
-        if (result != null && result.isValid()) {
-            double tx = result.getTx(); // How far left or right the target is (degrees)
-            double ty = result.getTy(); // How far up or down the target is (degrees)
-            double ta = result.getTa(); // How big the target looks (0%-100% of the image)
-
-            telemetry.addData("Target X", tx);
-            telemetry.addData("Target Y", ty);
-
-            telemetry.addData("Target Area", ta);
-        }
-        else {
-            telemetry.addData("Limelight", "No Targets");
+        if (currentResult == null) {
+            telemetry.addData("Limelight", "No Result (check connection/config)");
+        } else if (!currentResult.isValid()) {
+            telemetry.addData("Limelight", "No Valid Target (pipeline " + currentResult.getPipelineIndex() + ")");
+        } else {
+            telemetry.addData("Target X", currentResult.getTx());
+            telemetry.addData("Target Y", currentResult.getTy());
+            telemetry.addData("Target Area", currentResult.getTa());
         }
         telemetry.update();
-
     }
-
 }

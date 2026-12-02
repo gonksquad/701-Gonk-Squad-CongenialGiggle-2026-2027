@@ -2,13 +2,14 @@ package org.firstinspires.ftc. teamcode.ViennaIsAwesome;
 
 import com.qualcomm.hardware.limelightvision. Limelight3A;
 import com.qualcomm.robotcore. hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 
 public class Hardware {
     private HardwareMap hwMap;
-    public DcMotor frontLeft, frontRight, backLeft, backRight;
+    public DcMotor frontLeft, frontRight, backLeft, backRight, intakeFront;
     public Servo limeservo;
     public Limelight3A limelight;
 
@@ -27,6 +28,9 @@ public class Hardware {
         backLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
+
+        intakeFront = hardwareMap.get(DcMotor.class, "intakeFront");
+        intakeFront.setDirection(DcMotorSimple.Direction.REVERSE);
 
         frontRight.setDirection(DcMotor.Direction.REVERSE);
         backRight.setDirection(DcMotor.Direction.REVERSE);
@@ -69,9 +73,5 @@ public class Hardware {
         frontRight.setPower(frPwr / denominator);
         backLeft.setPower(blPwr / denominator);
         backRight.setPower(brPwr / denominator);
-    }
-
-    public void limeServoPos() {
-        limeservo.setPosition(0.167);
     }
 }
