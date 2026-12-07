@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.PedroPathing.Constants;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.infinite;
+import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.race;
@@ -65,11 +66,6 @@ public class zoomzoomlime3 extends OpMode {
     }
 
     public Path buildPollenPath(LLResult targetResult) {
-        if (targetResult == null || !targetResult.isValid()) {
-            pathStatus = "Skipped: invalid target";
-            return null;
-        }
-
         Pose currentPose = follower.pose() != null ? follower.pose() : startPose;
         double currentDistance = calculateDistance(targetResult);
 
@@ -100,39 +96,30 @@ public class zoomzoomlime3 extends OpMode {
     }
 
     private Command driveToPollen() {
-        return Command.build()
-                .setStart(() -> {
-                    pathScheduled = false;
-                    pathStatus = "Waiting for valid target";
-                })
-                .setExecute(() -> {
-                    if (pathScheduled) {
-                        return;
-                    }
-
+        return sequential(
+                waitUntil(() -> {
                     LLResult latest = hardware.limelight.getLatestResult();
                     if (latest != null) {
                         result = latest;
                     }
-
-                    if (result == null || !result.isValid()) {
-                        pathStatus = "Waiting: no valid target";
-                        return;
+                    return result != null && result.isValid() && buildPollenPath(result) != null;
+                }),
+                lazy(() -> {
+                    LLResult currentResult = result;
+                    Path pollenPath = buildPollenPath(currentResult);
+                    if (pollenPath == null) {
+                        return hold(follower);
                     }
 
-                    Path dynamicPath = buildPollenPath(result);
-                    if (dynamicPath != null) {
-                        pathScheduled = true;
-                        pathStatus = "Scheduled follow (" + (Math.round(lastXyDistance * 100.0) / 100.0) + " in)";
-                        Scheduler.schedule(sequential(
-                                intake,
-                                follow(follower, dynamicPath),
-                                hold(follower),
-                                intakeStop
-                        ));
-                    }
+                    pathStatus = "Driving (" + (Math.round(lastXyDistance * 100.0) / 100.0) + " in)";
+                    return sequential(
+                           // intake,
+                            follow(follower, pollenPath),
+                            hold(follower)
+                            //intakeStop
+                    );
                 })
-                .setDone(() -> pathScheduled);
+        );
     }
 
 
