@@ -26,6 +26,8 @@ public class QualsHardware {
     public DcMotor intakeFront, intakeBack;
     public DcMotorEx outtake;
     public Servo blocker;
+    public Servo turretLeft, turretRight;
+    public Servo flowerLeft, flowerRight;
 
     public double botX, botY, botRot; // rot in radians
     //    private Follower follower;
@@ -65,6 +67,17 @@ public class QualsHardware {
 
         outtake = hardwareMap.get(DcMotorEx.class, "outtake");
             outtake.setDirection(DcMotorSimple.Direction.FORWARD);
+
+        turretLeft = hardwareMap.get(Servo.class, "turretLeft");
+            turretLeft.setDirection(Servo.Direction.FORWARD);
+        turretRight = hardwareMap.get(Servo.class, "turretRight");
+            turretRight.setDirection(Servo.Direction.REVERSE);
+
+        flowerLeft = hardwareMap.get(Servo.class, "flowerLeft");
+            flowerLeft.setDirection(Servo.Direction.FORWARD);
+        flowerRight = hardwareMap.get(Servo.class, "flowerRight");
+            flowerRight.setDirection(Servo.Direction.REVERSE);
+
     }
 
     public void runDrive(double ctrlX, double ctrlY, double ctrlYaw) {
@@ -90,10 +103,10 @@ public class QualsHardware {
 
             double denominator = Math.max(Math.max(Math.max(flPwr, frPwr), Math.max(blPwr, brPwr)), 1);
 
-            frontLeft.setPower(flPwr / denominator);// * 0.5);
-            frontRight.setPower(frPwr / denominator);// * 0.5);
-            backLeft.setPower(blPwr / denominator);// * 0.5);
-            backRight.setPower(brPwr / denominator);// * 0.5);
+            frontLeft.setPower(flPwr / denominator * 0.75);
+            frontRight.setPower(frPwr / denominator * 0.75);
+            backLeft.setPower(blPwr / denominator * 0.75);
+            backRight.setPower(brPwr / denominator * 0.75);
         }
 
 
@@ -113,11 +126,19 @@ public class QualsHardware {
             setIntakeMotors(-power);
         }
     }
-        public void runOuttake ( boolean outtakeBtn, double intakePower, double outtakeWaitMillisecs)
+        public void runOuttake ( boolean outtakeBtn, double intakePower, double outtakeWaitMillisecs, int outtakeVel)
         {
             if (outtakeBtn) {
-                outtake.setVelocity(2000);
-                if (waitToOuttakeTimer.milliseconds() > outtakeWaitMillisecs - 300) { // unblocks 200 milliseconds early
+                outtake.setVelocity(outtakeVel);
+                if (outtake.getVelocity() > outtakeVel-150) { // unblocks 200 milliseconds early
+                    int blockerPos = Boolean.compare(outtakeBtn, true) + 1; // pos 0 = blocked, pos 1 = unblocked
+                    blocker.setPosition(blockerPos);
+                    if (outtake.getVelocity() > outtakeVel-50) {
+                        intakePower = Math.max(-1, Math.min(intakePower, 1)); // clamp between -1 and 1
+                        setIntakeMotors(intakePower);
+                    }
+                }
+                /*if (waitToOuttakeTimer.milliseconds() > outtakeWaitMillisecs - 300) { // unblocks 200 milliseconds early
                     int blockerPos = Boolean.compare(outtakeBtn, true) + 1; // pos 0 = blocked, pos 1 = unblocked
                     blocker.setPosition(blockerPos);
                     if (waitToOuttakeTimer.milliseconds() > outtakeWaitMillisecs) {
@@ -125,11 +146,11 @@ public class QualsHardware {
                         intakePower = Math.max(-1, Math.min(intakePower, 1)); // clamp between -1 and 1
                         setIntakeMotors(intakePower);
                     }
-                }
+                }*/
             } else {
                 waitToOuttakeTimer.reset();
                 blocker.setPosition(0); // blocked
-                outtake.setVelocity(1000);
+                outtake.setVelocity(1200);
             }
         }
 
@@ -138,7 +159,20 @@ public class QualsHardware {
             intakeFront.setPower(power);
             intakeBack.setPower(power);
         }
+        public void turretTestSetPosition(boolean servoBtn) {
+            int position = Boolean.compare(servoBtn, true) + 1;
+            position = Math.max(0, Math.min(position, 1)); //0 <= position <= 1
 
+            turretLeft.setPosition(position);
+            turretRight.setPosition(position);
+        }
+        public void flowerTestSetPosition(boolean flowerBtn) {
+            int position = Boolean.compare(flowerBtn, true) + 1;
+            position = Math.max(0, Math.min(position, 1)); //0 <= position <= 1
+
+            turretLeft.setPosition(position);
+            turretRight.setPosition(position);
+        }
 //    public void setOdoTravel(Pose endPos) {
 //        odoTravel = true;
 //        schedule(lineToPos(endPos));
