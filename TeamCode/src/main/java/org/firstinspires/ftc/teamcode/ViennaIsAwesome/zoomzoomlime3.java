@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.ViennaIsAwesome;
+/*package org.firstinspires.ftc.teamcode.ViennaIsAwesome;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -86,7 +86,7 @@ public class zoomzoomlime3 extends OpMode {
         lastXyDistance = xyDistance;
 
         if (xyDistance < 0.5) {
-            pathStatus = "Skipped: xyDist1q12ance < 0.5 (" + (Math.round(xyDistance * 100.0) / 100.0) + ")";
+            pathStatus = "Skipped: xyDistance < 0.5 (" + (Math.round(xyDistance * 100.0) / 100.0) + ")";
             return null;
         }
 
@@ -220,4 +220,4 @@ public class zoomzoomlime3 extends OpMode {
         }
         telemetry.update();
     }
-}
+}*/

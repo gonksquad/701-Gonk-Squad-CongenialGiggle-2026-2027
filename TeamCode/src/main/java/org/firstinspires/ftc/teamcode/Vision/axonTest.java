@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.ViennaIsAwesome;
+package org.firstinspires.ftc.teamcode.Vision;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -17,11 +17,7 @@ import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.race;
-import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-
-import static java.lang.Math.tan;
-import static java.lang.Math.toRadians;
 
 import com.pedropathing.paths.Path;
 
