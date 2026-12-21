@@ -25,13 +25,12 @@ public class ScrimmageAutoFar extends OpMode {
 
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
-    private final PoseFactory poseFactory = PoseFactory.degrees();
 
 
-    private final Pose start = poseFactory.of(62.6819, 135.8035, 0);
-    private final Pose point1 = poseFactory.of(31.85, 131.85, 32);
-    private final Pose point1Control1 = poseFactory.of(60.3832, 101.3592, 0);
-    private final Pose point2 = poseFactory.of(7.8874, 122.4631, 0);
+    private final Pose start = p.of(62.6819, 135.8035, 0);
+    private final Pose point1 = p.of(31.85, 131.85, 32);
+    private final Pose point1Control1 = p.of(60.3832, 101.3592, 0);
+    private final Pose point2 = p.of(7.8874, 122.4631, 0);
 
 
     private Servo blocker;

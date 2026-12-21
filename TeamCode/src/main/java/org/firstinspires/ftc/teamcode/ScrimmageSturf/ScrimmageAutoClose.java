@@ -27,7 +27,6 @@ public class ScrimmageAutoClose extends OpMode {
 
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
-    private final PoseFactory poseFactory = PoseFactory.degrees();
 
     /*private final Pose start = poseFactory.of(56, 8, 180);
     private final Pose point1 = poseFactory.of(31.8494, 12.1516, 150);
@@ -42,9 +41,9 @@ public class ScrimmageAutoClose extends OpMode {
     private final Pose point5 = poseFactory.of(8.4769, 123.6423, 0.5093);*/
 
 
-    private final Pose start = poseFactory.of(56, 8, 180);
-    private final Pose point1 = poseFactory.of(31.8494, 12.1516, 152);
-    private final Pose point2 = poseFactory.of(9.4596, 93.975, 180);
+    private final Pose start = p.of(56, 8, 180);
+    private final Pose point1 = p.of(31.8494, 12.1516, 152);
+    private final Pose point2 = p.of(9.4596, 93.975, 180);
 
 
     private Servo blocker;

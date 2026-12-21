@@ -86,7 +86,7 @@ public class zoomzoomlime3 extends OpMode {
         lastXyDistance = xyDistance;
 
         if (xyDistance < 0.5) {
-            pathStatus = "Skipped: xyDistance < 0.5 (" + (Math.round(xyDistance * 100.0) / 100.0) + ")";
+            pathStatus = "Skipped: xyDist1q12ance < 0.5 (" + (Math.round(xyDistance * 100.0) / 100.0) + ")";
             return null;
         }
 

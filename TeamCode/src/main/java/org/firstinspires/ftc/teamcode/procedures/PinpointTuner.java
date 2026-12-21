@@ -85,15 +85,17 @@ class PinpointCustomPodScalar extends TuningOpMode<Double> {
 
     @Override
     protected Double runTuningOpMode() throws InterruptedException {
-        PinpointConfig config = new PinpointConfig(c -> {
-            c.name.set(name);
-            c.ticksPerUnit.set(OptionalDouble.of(1.0));
-            c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        PinpointConfig localizerConfig = new PinpointConfig(c -> {
+            c.name.set("pinpoint");
+            c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD);
+            c.xPodOffset.set(-400.5);//-10.356784129705956);
+            c.yPodOffset.set(-1.35);//-3.3922150379090796);
+            //c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
             c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-            c.xPodOffset.set(0.0);
-            c.yPodOffset.set(0.0);
+            c.globalDistanceUnit.set(DistanceUnit.INCH);
+            c.offsetUnits.set(DistanceUnit.INCH);
         });
-        PinpointLocalizer localizer = new PinpointLocalizer(hardwareMap, config);
+        PinpointLocalizer localizer = new PinpointLocalizer(hardwareMap, localizerConfig);
         localizer.setPose(new Pose(0, 0));
         Thread.sleep(1000);
         waitForStart();

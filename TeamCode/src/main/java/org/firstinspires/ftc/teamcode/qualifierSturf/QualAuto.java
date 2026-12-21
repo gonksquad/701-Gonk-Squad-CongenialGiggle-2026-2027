@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.ScrimmageSturf;
+package org.firstinspires.ftc.teamcode.qualifierSturf;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
@@ -27,8 +27,8 @@ public class QualAuto extends OpMode {
     private final PoseFactory p = PoseFactory.degrees();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(56, 8, 90);
-    private final Pose path1 = poseFactory.of(6.0924, 8.0931, 179.3435);
+    private final Pose start = poseFactory.of(53, 8, 90);
+    private final Pose path1 = poseFactory.of(9.0924, 8.0931, 180);
     private final Pose path1Control1 = poseFactory.of(51.4903, 29.9213, 0);
     private final Pose path1Control2 = poseFactory.of(26.3347, 7.8611, 0);
     private final Pose spikeToFarStart = poseFactory.of(6.0924, 8.0931, 180);
@@ -52,9 +52,10 @@ public class QualAuto extends OpMode {
     private final Pose cFlowertoFar = poseFactory.of(61.2699, 133.7269, 270);
     private final Pose cFlowertoFarControl1 = poseFactory.of(49.6724, 115.9023, 0);
 
-    private Servo blocker;
-    private DcMotor intakeFront, intakeBack;
-    private DcMotor shoot;
+    //private Servo blocker;
+    //private DcMotor intakeFront, intakeBack;
+    //private DcMotor shoot;
+
 
 
     private byte pathNum = 0;
@@ -91,11 +92,13 @@ public class QualAuto extends OpMode {
     @Override
     public void init() {
 
-        blocker = hardwareMap.get(Servo.class, "blocker");
-        intakeFront = hardwareMap.get(DcMotor.class, "front");
-        intakeBack = hardwareMap.get(DcMotor.class, "back");
-        shoot = hardwareMap.get(DcMotor.class, "shoot");
-        Scheduler.reset();
+        //blocker = hardwareMap.get(Servo.class, "blocker");
+        //intakeFront = hardwareMap.get(DcMotor.class, "front");
+        //intakeBack = hardwareMap.get(DcMotor.class, "back");
+        //shoot = hardwareMap.get(DcMotor.class, "shoot");
+        QualsHardware hw = new QualsHardware(hardwareMap);
+
+                Scheduler.reset();
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -117,14 +120,14 @@ public class QualAuto extends OpMode {
     private Command autoRoutine() {
         return sequential(
                 //shoot first
-                setShootPower(1f),
+                //setShootPower(1f),
                 follow(follower, path1()),
                 waitMs(500),
-                block(false),
-                setIntakePower(1),
+                //block(false),
+                //setIntakePower(1),
                 waitMs(4000),
-                block(true),
-                setShootPower(0),
+                //block(true),
+                //setShootPower(0),
 
                 //intake spikemark
                 follow(follower, path1()),
@@ -146,7 +149,7 @@ public class QualAuto extends OpMode {
         );
     }
 
-    private Command setIntakePower(float power) {
+    /*private Command setIntakePower(float power) {
         return instant(() -> setIntakePowerVoid(power));
     }
     private void setIntakePowerVoid(float power) {
@@ -166,6 +169,6 @@ public class QualAuto extends OpMode {
     }
     private void setShootPowerVoid(float power) {
         shoot.setPower(-power);
-    }
+    }*/
 
 }
