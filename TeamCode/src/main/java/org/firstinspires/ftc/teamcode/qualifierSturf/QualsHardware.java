@@ -5,6 +5,7 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -16,6 +17,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class QualsHardware {
+
+    public AnalogInput floodgateCurrent;
 
     public DcMotor frontRight, frontLeft, backRight, backLeft;
     public DcMotor intakeFront, intakeBack;
@@ -31,14 +34,14 @@ public class QualsHardware {
     public double lastAngleToGoal = 0;
     public String currentColor;
     private final PoseFactory p = PoseFactory.degrees();
-    private final Pose goalPosCloseRed = p.of(57, 55, 0);//55.5, 45, 0);
-    private final Pose goalPosFarRed = p.of(57, 89, 0);
-    private final Pose goalPosCloseBlue = p.of(144-63, 55, 0);//55.5, 45, 0);
-    private final Pose goalPosFarBlue = p.of(144-63, 89, 0);
+    private final Pose goalPosCloseRed = p.of(59, 55, 0);//55.5, 45, 0);
+    private final Pose goalPosFarRed = p.of(59, 89, 0);
+    private final Pose goalPosCloseBlue = p.of(144-72, 55, 0);//55.5, 45, 0);
+    private final Pose goalPosFarBlue = p.of(144-72, 89, 0);
 
     private Pose goalPosClose = p.of(0, 0, 0);//55.5, 45, 0);
     private Pose goalPosFar = p.of(0, 0, 0);
-
+    private Pose currentAimPose = p.of(0,0,0);
     private int halfFieldTolerance = 5; // used to not make robot jitter when at halfway point
 
     public final Pose startPos = p.of(5.5, 7.5, 90);
@@ -49,6 +52,8 @@ public class QualsHardware {
 
     ElapsedTime waitToOuttakeTimer = new ElapsedTime();
     public QualsHardware(HardwareMap hardwareMap) {
+
+        floodgateCurrent = hardwareMap.get(AnalogInput.class, "floodgateCurrent");
 
         frontRight = hardwareMap.get(DcMotor.class, "frontRight");
             frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -69,7 +74,7 @@ public class QualsHardware {
         intakeFront = hardwareMap.get(DcMotor.class, "intakeFront");
             intakeFront.setDirection(DcMotorSimple.Direction.REVERSE);
         intakeBack = hardwareMap.get(DcMotor.class, "intakeBack");
-            intakeBack.setDirection(DcMotorSimple.Direction.REVERSE);
+            intakeBack.setDirection(DcMotorSimple.Direction.FORWARD);
 
         blocker = hardwareMap.get(Servo.class, "blocker");
 
@@ -85,7 +90,6 @@ public class QualsHardware {
             flowerLeft.setDirection(Servo.Direction.FORWARD);
         flowerRight = hardwareMap.get(Servo.class, "flowerRight");
             flowerRight.setDirection(Servo.Direction.REVERSE);
-
     }
 
     public void runDrive(double ctrlX, double ctrlY, double ctrlYaw) {
@@ -197,15 +201,21 @@ public class QualsHardware {
                 resetPos = resetPosBlue;
             }
         }
-        public void turretSetPosition() {
+        public void turretSetPosition(Pose robotPosOverride) {
             updateFollower();
-
+            if(robotPosOverride != null) {
+                botX = robotPosOverride.x();
+                botY = robotPosOverride.y();
+                botRot = robotPosOverride.heading();
+            }
             //(in radians) ex: 90deg = face straight ahead, 0deg = face directly right
             if(botY > 72 + halfFieldTolerance) { //field halfway point
                 angleToGoal = Math.atan2((botY-goalPosFar.y()), botX-goalPosFar.x());
+                currentAimPose = goalPosFar;
                 halfFieldTolerance = -24;
             } else {
                 angleToGoal = Math.atan2((botY-goalPosClose.y()), botX-goalPosClose.x());
+                currentAimPose = goalPosClose;
                 halfFieldTolerance = 24;
             }
 
@@ -219,7 +229,11 @@ public class QualsHardware {
                 lastAngleToGoal = angleToGoal;
             }
         }
-
+        public double shootDistance(){
+            double x = Math.abs(robotPos.x()-currentAimPose.x());
+            double y = Math.abs(robotPos.y()-currentAimPose.y());
+            return Math.sqrt(Math.pow(x,2) + Math.pow(y,2));
+        }
         public void resetOdoPos() {
             follower.setPose(resetPos);
         }
