@@ -32,9 +32,10 @@ public class QualsHardware {
     private Pose robotPos;
     public double angleToGoal;
     public double lastAngleToGoal = 0;
+    public boolean autoAiming = true;
     public String currentColor;
     private final PoseFactory p = PoseFactory.degrees();
-    private final Pose goalPosCloseRed = p.of(59, 55, 0);//55.5, 45, 0);
+    private final Pose goalPosCloseRed = p.of(55, 55, 0);//55.5, 45, 0);
     private final Pose goalPosFarRed = p.of(59, 89, 0);
     private final Pose goalPosCloseBlue = p.of(144-72, 55, 0);//55.5, 45, 0);
     private final Pose goalPosFarBlue = p.of(144-72, 89, 0);
@@ -51,6 +52,7 @@ public class QualsHardware {
     public Pose resetPos = p.of(0, 0, 0);
 
     ElapsedTime waitToOuttakeTimer = new ElapsedTime();
+    ElapsedTime autoAimToggleWait = new ElapsedTime();
     public QualsHardware(HardwareMap hardwareMap) {
 
         floodgateCurrent = hardwareMap.get(AnalogInput.class, "floodgateCurrent");
@@ -201,7 +203,12 @@ public class QualsHardware {
                 resetPos = resetPosBlue;
             }
         }
-        public void turretSetPosition(Pose robotPosOverride) {
+        public void turretSetPosition(Pose robotPosOverride, boolean autoAimToggle) {
+            if(autoAimToggle && autoAimToggleWait.milliseconds()>500) {
+                autoAiming = !autoAiming;
+                autoAimToggleWait.reset();
+            }
+
             updateFollower();
             if(robotPosOverride != null) {
                 botX = robotPosOverride.x();
@@ -224,9 +231,13 @@ public class QualsHardware {
 
             //(still in radians) 0deg = face turret straight, -90deg = right, 90deg = left
             angleToGoal += Math.toDegrees(botRot)-90;
-            if(Math.abs(lastAngleToGoal-angleToGoal)>0.1d) {
-                turretRight.setPosition((-angleToGoal/180d) + 1);
-                lastAngleToGoal = angleToGoal;
+            if(autoAiming) {
+                if(Math.abs(lastAngleToGoal-angleToGoal)>0.1d) {
+                    turretRight.setPosition((-angleToGoal / 180d) + 1);
+                    lastAngleToGoal = angleToGoal;
+                }
+            } else {
+                turretRight.setPosition(0.5);
             }
         }
         public double shootDistance(){

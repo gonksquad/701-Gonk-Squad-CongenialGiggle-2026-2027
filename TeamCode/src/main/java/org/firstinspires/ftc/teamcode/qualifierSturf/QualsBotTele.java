@@ -49,7 +49,8 @@ public class QualsBotTele extends LinearOpMode{
 //            boolean servoBtn = gamepad1.y;
 //            hw.turretTestSetPosition(servoBtn, 0, 0.5);
             //hw.flowerSetPosition(gamepad1.y, 0.15, 0.64);
-            hw.turretSetPosition(null);
+            boolean autoAimToggle = gamepad1.dpad_left;
+            hw.turretSetPosition(null, autoAimToggle);
             telemetry.addData("pos", "(" + Math.round(hw.botX) + ", " + Math.round(hw.botY) + "), rot = " + Math.round(Math.toDegrees(hw.botRot)));
             telemetry.addData("angle to goal", Math.round(hw.angleToGoal));
             telemetry.addData("outtake speed", hw.outtake.getVelocity());

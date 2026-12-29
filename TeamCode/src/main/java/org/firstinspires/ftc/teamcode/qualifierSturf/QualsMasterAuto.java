@@ -17,6 +17,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.PedroPathing.Constants;
 public class QualsMasterAuto {
@@ -160,11 +161,10 @@ public class QualsMasterAuto {
     public Path shootToPark() {
         return Paths.curve(farShoot2Num1, farFlower2Control3, parkFar).linear(farShoot2Num1, parkFar);
     }
-    public QualsMasterAuto(int autoNum) { // 0=close, 1=close and far, 2=far
+    public QualsMasterAuto(HardwareMap hardwareMap) { // 0=close, 1=close and far, 2=far
         Scheduler.reset();
         hw = new QualsHardware(hardwareMap);
         follower = Constants.create(hardwareMap);
-        follower.setPose(startFar);
         follower.update();
     }
 
@@ -188,10 +188,7 @@ public class QualsMasterAuto {
     }
 
     public void loop() {
-        follower.update();
-        Scheduler.execute();
-        //setTurretPosition();
-        telemetry.addLine("pos:" + follower.pose().x() + ", " + follower.pose().y() + ", " + follower.pose().heading());
+
     }
 
     private Command autoRoutineFar() {
@@ -316,9 +313,6 @@ public class QualsMasterAuto {
                 waitMs(500),
                 block(true)
                 );
-    }
-    private Command setTurretPosition() {
-        return instant(() -> hw.turretSetPosition(follower.pose()));
     }
     private Command setTurrentPositionManual(double pos) {
         return instant(() -> hw.turretRight.setPosition(pos));

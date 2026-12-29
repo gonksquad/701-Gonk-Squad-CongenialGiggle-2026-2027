@@ -13,12 +13,17 @@ public class QualsAutoFar extends LinearOpMode{
     @Override
     public void runOpMode() {
         Scheduler.reset();
-        QualsMasterAuto qma = new QualsMasterAuto(2);
-        qma.hw = new QualsHardware(hardwareMap);
-        qma.follower = Constants.create(hardwareMap);
-        qma.follower.update();
+        QualsMasterAuto qma = new QualsMasterAuto(hardwareMap);
 
         waitForStart();
+        qma.runAuto(2);
+        while(opModeIsActive()){
+            qma.follower.update();
+            Scheduler.execute();
+
+            telemetry.addLine("pos:" + qma.follower.pose().x() + ", " + qma.follower.pose().y() + ", " + qma.follower.pose().heading());
+
+        }
 
     }
 }
