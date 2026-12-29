@@ -230,7 +230,7 @@ public class QualsMasterAuto {
                 //  preloads
                 block(true),
                 flower(false),
-                shootSequence(0, 1400), //shoot preloads
+                shootSequence(0, 1550), //shoot preloads
                 flower(true),
 
                 follow(follower, startToFlowerClose()),
@@ -238,7 +238,7 @@ public class QualsMasterAuto {
                 //follow(follower, jiggleCFlower()),
                 waitMs(2000),
                 follow(follower, flowerCloseToStart()),
-                shootSequence(0, 1400),
+                shootSequence(0, 1550),
 
                 flower(false),
                 follow(follower, closeToSpike()), //drive to spike
@@ -246,7 +246,7 @@ public class QualsMasterAuto {
                 //follow(follower, jiggleSpike()), //move a bit to better intake
                 waitMs(1500),
                 follow(follower, spikeToClose()),
-                shootSequence(0, 1400),
+                shootSequence(0, 1550),
 
                 follow(follower, parkClose())
 
